@@ -1,5 +1,6 @@
 # Gestão Residencial — Plataforma SaaS Multi-Tenant
 
+> **Aplicação em produção:** [gestao-residencial-9nns.vercel.app](https://gestao-residencial-9nns.vercel.app)
 > **Repositório vitrine (código-fonte privado).** Este repositório documenta a arquitetura, decisões técnicas, camada de segurança e estratégia de testes do sistema de gestão residencial e condominial.
 
 ## Problema e Contexto
