@@ -1,6 +1,6 @@
 # Gestão Residencial (Verumo) — Plataforma SaaS Multi-Tenant
 
-> **Aplicação em produção:** [gestao-residencial-9nns.vercel.app](https://gestao-residencial-9nns.vercel.app)  
+> **Aplicação em produção:** [verumo.vercel.app](https://verumo.vercel.app)  
 > **Repositório vitrine (código-fonte privado).** Este repositório documenta a arquitetura, decisões técnicas, camada de segurança, billing e estratégia de testes do sistema.
 
 ## Problema e Contexto
