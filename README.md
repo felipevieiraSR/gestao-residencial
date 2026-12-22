@@ -1,31 +1,35 @@
-# Gestão Residencial — Plataforma SaaS Multi-Tenant
+# Gestão Residencial (Verumo) — Plataforma SaaS Multi-Tenant
 
-> **Aplicação em produção:** [gestao-residencial-9nns.vercel.app](https://gestao-residencial-9nns.vercel.app)
-> **Repositório vitrine (código-fonte privado).** Este repositório documenta a arquitetura, decisões técnicas, camada de segurança e estratégia de testes do sistema de gestão residencial e condominial.
+> **Aplicação em produção:** [gestao-residencial-9nns.vercel.app](https://gestao-residencial-9nns.vercel.app)  
+> **Repositório vitrine (código-fonte privado).** Este repositório documenta a arquitetura, decisões técnicas, camada de segurança, billing e estratégia de testes do sistema.
 
 ## Problema e Contexto
-A administração de condomínios e imóveis residenciais envolve contratos individuais, reajustes, rateio de despesas, vistorias com fotos/documentos, comprovantes de pagamento e comunicação com moradores. Sem isolamento rigoroso de dados e resiliência de rede, operações financeiras e cadastrais ficam sujeitas a inconsistências e vazamento entre inquilinos.
+A administração de condomínios e imóveis residenciais envolve contratos individuais, reajustes, rateio de despesas, leitura de medidores, vistorias com fotos/documentos, comprovantes de pagamento e comunicação com moradores. Sem isolamento rigoroso de dados, controle de quotas por plano e resiliência de rede, operações financeiras e cadastrais ficam sujeitas a inconsistências e vazamento entre inquilinos.
 
 ## Arquitetura
 ```mermaid
 flowchart LR
-    Admin["Painel Administrativo (React 18 + Tailwind v4)"] --> Services["Camada de Serviços & Resiliência (Circuit Breaker, Idempotency, SyncQueue)"]
-    Portal["Portal do Inquilino"] --> Services
+    Admin["Painel Admin & Portal do Inquilino (React 18 + Tailwind v4 + PWA)"] --> Ports["Arquitetura Hexagonal (Ports & Adapters)"]
+    Ports --> Services["Serviços, LGPD & Resiliência (Circuit Breaker, Idempotency, SyncQueue)"]
     Services --> Zod["Validação de Schemas (Zod)"]
-    Zod --> Supabase["Supabase (Auth, PostgreSQL, Storage, RPCs)"]
-    Supabase --> RLS["Isolamento Multi-Tenant (Fail-Closed RLS — 22 Migrations)"]
+    Admin --> Stripe["Stripe Checkout & Billing API (/api/billing)"]
+    Stripe --> Supabase["Supabase (Auth, PostgreSQL, Storage, RPCs)"]
+    Zod --> Supabase
+    Supabase --> RLS["Isolamento Multi-Tenant & Feature Gates (Fail-Closed RLS — 32 Migrations)"]
     Services --> Docs["Gerador de Documentos (jsPDF, pdfjs-dist, JSZip)"]
-    Vercel["Vercel + GitHub Actions (CI & Keep-Alive)"] --> Supabase
+    Vercel["Vercel (Analytics, Speed Insights) + GitHub Actions (CI & Keep-Alive)"] --> Admin
 ```
 
 ## Stack Principal
-- **Front-End:** React 18, Vite 5, Tailwind CSS v4, TypeScript (`tsc --noEmit` para checagem de tipos)
-- **Back-End & Banco de Dados:** Supabase (PostgreSQL, Auth, Row-Level Security, RPCs e Storage)
+- **Front-End & PWA:** React 18, Vite 5, Tailwind CSS v4, TypeScript (`tsc --noEmit`), Service Worker v7 (PWA), SEO e acessibilidade (a11y)
+- **Back-End, Billing & Banco de Dados:** Supabase (PostgreSQL, Auth, Row-Level Security, RPCs e Storage), Stripe Checkout & Billing API (`/api/billing`)
 - **Validação & Documentos:** Zod, `jsPDF`, `pdfjs-dist` e `JSZip`
-- **Testes & CI/CD:** Node native test runner (`node --test` com cobertura), Playwright (E2E) e GitHub Actions + Vercel
+- **Observabilidade, Testes & CI/CD:** `@vercel/analytics`, `@vercel/speed-insights`, Node native test runner (`node --test` com cobertura), Playwright (E2E) e GitHub Actions + Vercel
 
-## Destaques de Engenharia e Segurança
-- **Isolamento Multi-Tenant Fail-Closed:** 22 migrations SQL incrementais com políticas RLS (*Row-Level Security*) fechadas por padrão, bloqueio de acesso anônimo e política de senha forte.
-- **Resiliência de Rede:** implementação de *Circuit Breaker*, chaves de idempotência (`idempotency`) e fila de sincronização (`syncQueue`) para evitar duplicidade em operações financeiras e de cadastro.
-- **Regras Financeiras e Documentais:** cálculo de aluguel, rateio de despesas, reajuste contratual, relatório fiscal e geração/compactação de contratos e vistorias em PDF/ZIP.
-- **Qualidade Automatizada:** 22 suítes de testes unitários/integração cobrindo domínio financeiro, portal do inquilino, segurança e resiliência, além de testes E2E com Playwright.
+## Destaques de Engenharia, Segurança e Produto
+- **Arquitetura Hexagonal:** separação clara entre `ports/`, `adapters/`, `services/`, `schemas/` e `server/`, facilitando testes isolados e evolução do domínio.
+- **Isolamento Multi-Tenant & Feature Gates no Banco:** 32 migrations SQL incrementais (`fase1` a `fase31`) com políticas RLS (*Row-Level Security*) fail-closed, quotas por plano (`billing_accounts`) e bloqueio de acesso anônimo.
+- **Billing SaaS com Stripe:** checkout completo, controle de planos (`plano_free_basico` e planos pagos) e sincronização de quotas no Supabase.
+- **Compliance & Experiência:** serviço dedicado de **LGPD**, leitura de medidores (`leituras_medidores`), tours guiados de onboarding e geração de contratos/vistorias em PDF/ZIP.
+- **Resiliência de Rede:** *Circuit Breaker*, chaves de idempotência (`idempotency`) e fila de sincronização (`syncQueue`) para evitar duplicidade em operações financeiras.
+- **Qualidade Automatizada:** 27 suítes de testes unitários/integração (cobrindo billing, LGPD, medidores, domínio financeiro, portal do inquilino, segurança e resiliência) + testes E2E com Playwright.
